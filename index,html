@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nocturne</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Playfair+Display:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#2f4050;
+      --fg:#f2f2f2;
+      --muted:rgba(242,242,242,.66);
+      --card:rgba(255,255,255,.06);
+      --line:rgba(255,255,255,.14);
+      --line2:rgba(255,255,255,.22);
+      --glow:rgba(210,230,255,.9);
+      --danger:rgba(255,190,190,.95);
+      --ok:rgba(190,255,220,.95);
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--fg);
+      font-family:"Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif;
+      letter-spacing:.02em;
+    }
+
+    #splash{
+      position:fixed; inset:0;
+      background:var(--bg);
+      display:grid; place-items:center;
+      z-index:99;
+    }
+    #splash .logo{
+      font-family:"Playfair Display",serif;
+      font-style:italic;
+      font-weight:500;
+      font-size:26px;
+      letter-spacing:.06em;
+      opacity:0;
+      animation:splash 1.55s ease forwards;
+    }
+    @keyframes splash{
+      0%{opacity:0; transform:translateY(2px)}
+      28%{opacity:.92; transform:translateY(0)}
+      78%{opacity:.92}
+      100%{opacity:0}
+    }
+
+    .wrap{max-width:460px;margin:0 auto;padding:20px 16px 28px}
+    .top{
+      display:flex; justify-content:space-between; align-items:center;
+      gap:12px;
+      margin:6px 0 14px;
+    }
+    .brand{
+      font-family:"Playfair Display",serif;
+      font-style:italic;
+      font-weight:500;
+      letter-spacing:.06em;
+      opacity:.92;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .tabs{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+    .tab{
+      border:1px solid var(--line);
+      background:transparent;
+      color:var(--muted);
+      border-radius:999px;
+      padding:8px 10px;
+      font-size:12.5px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .tab.active{
+      border-color:var(--line2);
+      color:var(--fg);
+      background:rgba(255,255,255,.04);
+    }
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .stage{
+      width:100%;
+      aspect-ratio:1/1;
+      border-radius:18px;
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.08);
+      position:relative;
+      overflow:hidden;
+      display:grid; place-items:center;
+    }
+    canvas{width:92%; height:92%}
+
+    .glow{
+      position:absolute;
+      inset:-10%;
+      background:radial-gradient(circle,var(--glow) 0%, rgba(210,230,255,.22) 28%, transparent 60%);
+      opacity:0;
+      pointer-events:none;
+      filter:blur(8px);
+      transform:scale(1);
+    }
+    .glow.on{ animation:glow 1.05s ease forwards; }
+    @keyframes glow{
+      0%{opacity:0; transform:scale(1)}
+      45%{opacity:.55; transform:scale(1.03)}
+      100%{opacity:0; transform:scale(1)}
+    }
+
+    .center{ text-align:center; margin:12px 0 18px }
+    .pct{ font-size:36px; font-weight:400; margin:0; font-variant-numeric:tabular-nums; }
+    .sub{ margin-top:8px; color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+
+    .stats{
+      margin-top:12px;
+      display:grid; gap:10px;
+    }
+    .row{
+      display:flex; justify-content:space-between; align-items:baseline;
+      padding:10px 12px;
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+    }
+    .label{
+      font-family:"Playfair Display",serif;
+      font-style:italic;
+      letter-spacing:.06em;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .val{ font-size:16px; font-variant-numeric:tabular-nums; }
+
+    .btn{
+      width:100%;
+      margin-top:14px;
+      padding:12px 14px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.22);
+      background:rgba(255,255,255,.08);
+      color:var(--fg);
+      font-family:inherit;
+      cursor:pointer;
+    }
+    .btn.secondary{ background:transparent; }
+    .btn:active{ transform:translateY(1px); }
+
+    .card{
+      margin-top:14px;
+      padding:12px;
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      display:grid;
+      gap:10px;
+    }
+    .kicker{
+      font-family:"Playfair Display",serif;
+      font-style:italic;
+      letter-spacing:.06em;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .hint{ color:var(--muted); font-size:12px; line-height:1.6 }
+    .sep{ height:1px; background:var(--line); margin:2px 0 }
+
+    input, textarea{
+      width:100%;
+      box-sizing:border-box;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(0,0,0,.12);
+      color:var(--fg);
+      font-family:inherit;
+      outline:none;
+    }
+    input::placeholder, textarea::placeholder{ color:rgba(242,242,242,.45) }
+    textarea{ min-height:74px; resize:vertical; }
+
+    .msg{ font-size:13px; }
+    .msg.err{ color:var(--danger); }
+    .msg.ok{ color:var(--ok); }
+
+    .list{ display:grid; gap:10px; margin-top:10px; }
+    .item{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.06);
+      display:grid;
+      gap:10px;
+    }
+    .itemTop{
+      display:flex; justify-content:space-between; gap:10px; align-items:baseline;
+    }
+    .meta{ color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+    .title{
+      font-size:15px;
+      font-weight:400;
+      line-height:1.3;
+      word-break:break-word;
+    }
+    .mini{
+      width:80px; height:80px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.08);
+      overflow:hidden;
+      display:grid; place-items:center;
+      flex:0 0 auto;
+    }
+    .itemRow{
+      display:flex; gap:12px; align-items:flex-start;
+    }
+
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+    }
+
+    .pickGrid{
+      display:grid;
+      grid-template-columns:repeat(2, 1fr);
+      gap:10px;
+    }
+    .pick{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:rgba(0,0,0,.08);
+      padding:10px;
+      cursor:pointer;
+      user-select:none;
+      display:flex; gap:10px; align-items:flex-start;
+    }
+    .pick input{ width:auto; margin-top:3px; }
+    .pick .pinfo{ display:grid; gap:6px; }
+    .pick .pmeta{ color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+
+    .mono{ font-variant-numeric:tabular-nums; }
+  </style>
+</head>
+
+<body>
+  <div id="splash"><div class="logo">Nocturne</div></div>
+
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">Nocturne</div>
+      <div class="tabs">
+        <div class="tab active" data-tab="home">home</div>
+        <div class="tab" data-tab="input">input</div>
+        <div class="tab" data-tab="flowers">flowers</div>
+        <div class="tab" data-tab="bouquets">bouquets</div>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <div class="panel active" id="home">
+      <div class="stage">
+        <canvas id="homeCanvas" width="720" height="720"></canvas>
+        <div class="glow" id="glow"></div>
+      </div>
+
+      <div class="center">
+        <p class="pct" id="pct">0%</p>
+        <div class="sub" id="remain">あと 100,000 歩</div>
+      </div>
+
+      <div class="stats">
+        <div class="row">
+          <div class="label">Total steps</div>
+          <div class="val" id="totalSteps">0</div>
+        </div>
+        <div class="row">
+          <div class="label">Flowers</div>
+          <div class="val" id="flowersCount">0</div>
+        </div>
+        <div class="row">
+          <div class="label">Bouquets</div>
+          <div class="val" id="bouquetsCount">0</div>
+        </div>
+        <div class="row">
+          <div class="label">to next bouquet</div>
+          <div class="val" id="toNextBouquet">10</div>
+        </div>
+      </div>
+
+      <button class="btn" id="goInput">歩数を入力</button>
+    </div>
+
+    <!-- INPUT -->
+    <div class="panel" id="input">
+      <div class="card">
+        <div class="kicker">record</div>
+        <div class="hint">日付を選んで歩数を記録する。未来日は不可。同じ日付への二重登録は不可。</div>
+        <div class="sep"></div>
+
+        <div style="display:grid;gap:10px">
+          <div>
+            <div class="meta">日付（未来不可）</div>
+            <input type="date" id="date" />
+          </div>
+          <div>
+            <div class="meta">歩数（0〜50,000）</div>
+            <input type="number" id="steps" inputmode="numeric" min="0" max="50000" placeholder="例: 8234" />
+          </div>
+
+          <div id="msg" class="msg"></div>
+
+          <button class="btn" id="save">保存</button>
+          <button class="btn secondary" id="deleteByDate">この日付の記録を削除</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kicker">history</div>
+        <div class="hint">直近の記録。削除して入れ直せる。</div>
+        <div class="list" id="history"></div>
+      </div>
+    </div>
+
+    <!-- FLOWERS -->
+    <div class="panel" id="flowers">
+      <div class="card">
+        <div class="kicker">flowers</div>
+        <div class="hint">100,000歩ごとに1輪増える。花はランダム。名前とメモはユーザーが自由につけられる。花束に使った花は「used」になる。</div>
+      </div>
+      <div class="list" id="flowersList"></div>
+    </div>
+
+    <!-- BOUQUETS -->
+    <div class="panel" id="bouquets">
+      <div class="card">
+        <div class="kicker">make bouquet</div>
+        <div class="hint">未使用の花から10輪選んで花束にする。名前は任意。</div>
+        <div class="sep"></div>
+
+        <div style="display:grid;gap:10px">
+          <input id="bouquetName" placeholder="花束の名前（任意）" />
+          <div class="pickGrid" id="pickGrid"></div>
+          <div class="hint mono" id="pickCount">0 / 10</div>
+          <div id="bmsg" class="msg"></div>
+          <button class="btn" id="makeBouquet">花束にする</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kicker">bouquets</div>
+        <div class="hint">作成済みの花束。花束サムネは「コラージュ＋茎」で表示する。</div>
+        <div class="list" id="bouquetList"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   Nocturne v2 (bouquet collage + stems)
+   ========================= */
+
+const STORAGE_KEY = "nocturne_state_v2";
+
+const FLOWER_TYPES = [
+  { key:"mist-rose",   a:[210,160,175], b:[240,210,220] },
+  { key:"smoke-lav",   a:[170,165,210], b:[220,215,245] },
+  { key:"pale-mint",   a:[165,210,200], b:[215,245,235] },
+  { key:"amber",       a:[220,190,130], b:[245,225,175] },
+  { key:"milk",        a:[240,240,240], b:[210,225,240] },
+  { key:"dusk-blue",   a:[150,185,220], b:[195,220,245] },
+  { key:"sage",        a:[165,190,160], b:[220,235,215] },
+  { key:"stone",       a:[190,190,200], b:[225,225,235] },
+  { key:"plum",        a:[190,150,190], b:[235,210,235] },
+  { key:"sand",        a:[210,200,175], b:[235,230,210] },
+  { key:"ice",         a:[180,215,230], b:[220,245,255] },
+  { key:"peach",       a:[235,175,155], b:[255,220,205] },
+  { key:"mauve",       a:[200,165,185], b:[235,210,225] },
+  { key:"ink",         a:[140,170,195], b:[185,205,220] },
+  { key:"silver",      a:[215,215,225], b:[245,245,250] },
+];
+
+function todayISO(){
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,"0");
+  const dd = String(d.getDate()).padStart(2,"0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try { return JSON.parse(raw); } catch {}
+  }
+  const v1 = localStorage.getItem("nocturne_data_v1");
+  if(v1){
+    try{
+      const old = JSON.parse(v1);
+      const daily = old.daily && typeof old.daily === "object" ? old.daily : {};
+      const s = { daily, flowers:[], bouquets:[] };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      return s;
+    }catch{}
+  }
+  return { daily:{}, flowers:[], bouquets:[] };
+}
+
+function saveState(s){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+}
+
+function sumDaily(daily){
+  return Object.values(daily).reduce((a,b)=>a + (Number(b)||0), 0);
+}
+
+function formatNum(n){
+  return (Number(n)||0).toLocaleString("ja-JP");
+}
+
+function randPickIndex(n){
+  return Math.floor(Math.random()*n);
+}
+
+function compute(s){
+  const total = sumDaily(s.daily);
+  const flowersShould = Math.floor(total / 100000);
+  const progressSteps = total % 100000;
+  const progress = progressSteps / 100000;
+  const remain = 100000 - progressSteps;
+
+  const bouquetsCount = s.bouquets.length;
+  const loose = s.flowers.filter(f => !f.used).length;
+  const mod = loose % 10;
+  const toNext = (loose === 0) ? 10 : (mod === 0 ? 0 : (10 - mod));
+
+  return { total, flowersShould, progress, remain, bouquetsCount, loose, toNext };
+}
+
+function approximateEarnedDate(s, targetSteps){
+  const entries = Object.entries(s.daily).sort((a,b)=>a[0].localeCompare(b[0]));
+  let acc = 0;
+  for(const [date, steps] of entries){
+    acc += Number(steps)||0;
+    if(acc >= targetSteps) return date;
+  }
+  return todayISO();
+}
+
+function ensureFlowersGenerated(s){
+  const total = sumDaily(s.daily);
+  const shouldHave = Math.floor(total / 100000);
+  const have = s.flowers.length;
+  const add = shouldHave - have;
+  if(add <= 0) return 0;
+
+  for(let i=have+1;i<=shouldHave;i++){
+    const earnedAtSteps = i * 100000;
+    const earnedAtDate  = approximateEarnedDate(s, earnedAtSteps);
+    s.flowers.push({
+      id: crypto.randomUUID(),
+      typeIndex: randPickIndex(FLOWER_TYPES.length),
+      earnedAtSteps,
+      earnedAtDate,
+      name:"",
+      memo:"",
+      used:false
+    });
+  }
+  return add;
+}
+
+/* ======== drawing ======== */
+
+function rgba([r,g,b], a){ return `rgba(${r},${g},${b},${a})`; }
+
+function seededRand(seed){
+  let x = seed >>> 0;
+  return function(){
+    x ^= x << 13; x >>>= 0;
+    x ^= x >> 17; x >>>= 0;
+    x ^= x << 5;  x >>>= 0;
+    return (x >>> 0) / 4294967296;
+  };
+}
+
+function hashStrToSeed(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function drawPaperTexture(ctx, w, h, rnd){
+  const dots = 900;
+  ctx.save();
+  for(let i=0;i<dots;i++){
+    const x = rnd() * w;
+    const y = rnd() * h;
+    const a = 0.012 + rnd()*0.015;
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.fillRect(x, y, 1, 1);
+  }
+  ctx.restore();
+}
+
+function blob(ctx, cx, cy, r, colA, colB, alpha, blur){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.filter = `blur(${blur}px)`;
+  const g = ctx.createRadialGradient(cx, cy, r*0.06, cx, cy, r);
+  g.addColorStop(0, colA);
+  g.addColorStop(0.65, colB);
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPetalOutline(ctx, cx, cy, baseR, alpha, tintRGB, rnd){
+  ctx.save();
+  const [r,g,b] = tintRGB;
+  ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+  ctx.lineWidth = 2;
+  ctx.filter = "blur(0px)";
+
+  const petals = 6;
+  for(let i=0;i<petals;i++){
+    const ang = (Math.PI*2) * (i/petals) + (rnd()-0.5)*0.05;
+    const rx = baseR * (0.58 + (rnd()-0.5)*0.03);
+    const ry = baseR * (0.88 + (rnd()-0.5)*0.04);
+
+    ctx.beginPath();
+    ctx.ellipse(
+      cx + Math.cos(ang)*baseR*0.18,
+      cy + Math.sin(ang)*baseR*0.18,
+      rx, ry, ang, 0, Math.PI*2
+    );
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(242,242,242,${alpha*0.22})`;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+  }
+  ctx.restore();
+}
+
+/** 抽象花（progressで成長） */
+function drawWatercolorFlower(canvas, typeIndex, progress, seedStr){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  const type = FLOWER_TYPES[typeIndex % FLOWER_TYPES.length];
+  const seed = hashStrToSeed(seedStr + "|" + type.key);
+  const rnd = seededRand(seed);
+
+  const fill = 0.55 + progress*0.60;
+  const baseR = Math.min(w,h) * (0.18 + 0.26*progress);
+
+  drawPaperTexture(ctx, w, h, rnd);
+
+  const cx = w/2, cy = h/2;
+
+  const layers = 9;
+  for(let i=0;i<layers;i++){
+    const t = i/(layers-1);
+    const r = baseR * (0.65 + 0.85*t);
+    const ang = (Math.PI*2) * (rnd()*0.6 + i*0.09);
+    const ox = Math.cos(ang) * (12 + 52*t) * (0.55 + progress*0.55);
+    const oy = Math.sin(ang) * (12 + 52*t) * (0.55 + progress*0.55);
+
+    const a = (0.18 + 0.16*(1-t)) * Math.min(fill, 1.0);
+    const blur = 10 + 16*t;
+
+    blob(
+      ctx,
+      cx+ox, cy+oy,
+      r,
+      rgba(type.a, 0.28*Math.min(fill,1.0)),
+      rgba(type.b, 0.18*Math.min(fill,1.0)),
+      a,
+      blur
+    );
+  }
+
+  blob(
+    ctx,
+    cx, cy,
+    baseR * (0.62 + 0.22*progress),
+    rgba(type.a, 0.34*Math.min(fill,1.0)),
+    rgba(type.b, 0.22*Math.min(fill,1.0)),
+    0.20*Math.min(fill,1.0),
+    10
+  );
+
+  if(progress > 0.72){
+    const k = Math.min(1, (progress - 0.72)/0.28);
+    drawPetalOutline(ctx, cx, cy, baseR*1.02, 0.11 + 0.18*k, type.a, rnd);
+  }
+
+  // 色の芯（白は少なめ）
+  ctx.save();
+  ctx.globalAlpha = 0.22 * Math.min(fill, 1.0);
+  ctx.fillStyle = rgba(type.a, 0.75);
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR*(0.055 + 0.035*progress), 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.07 * Math.min(fill, 1.0);
+  ctx.fillStyle = "rgba(242,242,242,0.62)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR*(0.028 + 0.020*progress), 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** 1輪（満開として一覧・花束で使う） */
+function drawSingleFlower(ctx, cx, cy, size, type, rnd){
+  const fill = 0.95;
+
+  const layers = 8;
+  for(let i=0;i<layers;i++){
+    const t = i/(layers-1);
+    const r = size*(0.55 + 0.90*t);
+    const ang = (Math.PI*2) * (rnd()*0.6 + i*0.11);
+    const ox = Math.cos(ang) * (8 + 34*t);
+    const oy = Math.sin(ang) * (8 + 34*t);
+
+    const a = (0.18 + 0.16*(1-t)) * Math.min(fill, 1.0);
+    const blur = 10 + 16*t;
+
+    blob(
+      ctx,
+      cx+ox, cy+oy,
+      r,
+      rgba(type.a, 0.32*fill),
+      rgba(type.b, 0.22*fill),
+      a,
+      blur
+    );
+  }
+
+  ctx.save();
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = rgba(type.a, 0.85);
+  ctx.beginPath();
+  ctx.arc(cx, cy, size*0.09, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.globalAlpha = 0.09; // 白芯を控えめ
+  ctx.fillStyle = "rgba(242,242,242,0.68)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, size*0.045, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  drawPetalOutline(ctx, cx, cy, size*0.95, 0.18, type.a, rnd);
+}
+
+/** 茎（花束用） */
+function drawStems(ctx, rnd, cx, tieY, bottomY, count, spreadX){
+  const stemA = "rgba(150,185,165,0.52)";
+  const stemB = "rgba(205,230,215,0.16)";
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for(let i=0;i<count;i++){
+    const sx = cx + (rnd()-0.5) * spreadX;
+    const ex = cx + (rnd()-0.5) * (spreadX*0.18);
+    const sy = tieY - (8 + rnd()*14);
+    const ey = bottomY - (8 + rnd()*18);
+
+    const c1x = sx + (rnd()-0.5) * (spreadX*0.25);
+    const c1y = sy + (bottomY - tieY) * (0.35 + rnd()*0.20);
+    const c2x = ex + (rnd()-0.5) * (spreadX*0.18);
+    const c2y = sy + (bottomY - tieY) * (0.70 + rnd()*0.20);
+
+    const w = 2.2 + rnd()*1.8;
+
+    ctx.strokeStyle = stemA;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
+    ctx.stroke();
+
+    ctx.strokeStyle = stemB;
+    ctx.lineWidth = Math.max(1, w*0.55);
+    ctx.beginPath();
+    ctx.moveTo(sx+0.8, sy);
+    ctx.bezierCurveTo(c1x+0.6, c1y, c2x+0.4, c2y, ex+0.6, ey);
+    ctx.stroke();
+  }
+
+  // 束ね位置の暗示（白をかなり控えめ）
+  ctx.strokeStyle = "rgba(242,242,242,0.08)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, tieY+10, spreadX*0.22, 10, 0, 0, Math.PI*2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/** 花束コラージュ（白もや控えめ） */
+function drawBouquetCollage(canvas, seedStr, flowerTypeIndices){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  const seed = hashStrToSeed("bouquet|" + seedStr);
+  const rnd = seededRand(seed);
+
+  drawPaperTexture(ctx, w, h, rnd);
+
+  const cx = w/2;
+  const topCenterY = h*0.43;
+  const cloudR = Math.min(w,h) * 0.30;
+  const tieY = topCenterY + cloudR*0.62;
+  const bottomY = h*0.86;
+
+  const flowers = flowerTypeIndices.length;
+  for(let i=0;i<flowers;i++){
+    const type = FLOWER_TYPES[flowerTypeIndices[i] % FLOWER_TYPES.length];
+    const ang = rnd()*Math.PI*2;
+
+    const bias = (rnd()+rnd()+rnd())/3;
+    const dist = cloudR * (0.08 + 0.95*bias);
+
+    const x = cx + Math.cos(ang) * dist * 0.70;
+    const y = topCenterY + Math.sin(ang) * dist * 0.62;
+
+    const size = (Math.min(w,h) * (0.095 + 0.050*rnd())) * (0.90 + 0.25*(i/Math.max(1,flowers)));
+
+    ctx.save();
+    ctx.globalAlpha = 0.70 + rnd()*0.20;
+    drawSingleFlower(ctx, x, y, size, type, rnd);
+    ctx.restore();
+  }
+
+  // 白もや（沈殿）を弱める：alpha/半径/白濃度を下げる
+  ctx.save();
+  ctx.globalAlpha = 0.12;              // 0.22 → 0.12
+  ctx.filter = "blur(12px)";           // 14 → 12
+  const g = ctx.createRadialGradient(cx, topCenterY, 2, cx, topCenterY, cloudR*0.52); // 0.60 → 0.52
+  g.addColorStop(0, "rgba(242,242,242,0.55)");   // 0.85 → 0.55
+  g.addColorStop(0.42, "rgba(242,242,242,0.14)"); // 0.22 → 0.14
+  g.addColorStop(1, "rgba(242,242,242,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, topCenterY, cloudR*0.82, 0, Math.PI*2); // 0.92 → 0.82
+  ctx.fill();
+  ctx.restore();
+
+  // 外縁（かなり薄い）
+  ctx.save();
+  ctx.globalAlpha = 0.07; // 0.09 → 0.07
+  ctx.strokeStyle = "rgba(242,242,242,0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, topCenterY, cloudR*0.90, cloudR*0.96, 0, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 茎
+  drawStems(ctx, rnd, cx, tieY, bottomY, 12, cloudR*1.0);
+}
+
+/* ======== UI wiring ======== */
+
+const els = {
+  tabs: Array.from(document.querySelectorAll(".tab")),
+  panels: {
+    home: document.getElementById("home"),
+    input: document.getElementById("input"),
+    flowers: document.getElementById("flowers"),
+    bouquets: document.getElementById("bouquets"),
+  },
+  glow: document.getElementById("glow"),
+
+  homeCanvas: document.getElementById("homeCanvas"),
+  pct: document.getElementById("pct"),
+  remain: document.getElementById("remain"),
+  totalSteps: document.getElementById("totalSteps"),
+  flowersCount: document.getElementById("flowersCount"),
+  bouquetsCount: document.getElementById("bouquetsCount"),
+  toNextBouquet: document.getElementById("toNextBouquet"),
+  goInput: document.getElementById("goInput"),
+
+  date: document.getElementById("date"),
+  steps: document.getElementById("steps"),
+  msg: document.getElementById("msg"),
+  save: document.getElementById("save"),
+  deleteByDate: document.getElementById("deleteByDate"),
+  history: document.getElementById("history"),
+
+  flowersList: document.getElementById("flowersList"),
+
+  bouquetName: document.getElementById("bouquetName"),
+  pickGrid: document.getElementById("pickGrid"),
+  pickCount: document.getElementById("pickCount"),
+  bmsg: document.getElementById("bmsg"),
+  makeBouquet: document.getElementById("makeBouquet"),
+  bouquetList: document.getElementById("bouquetList"),
+};
+
+let state = loadState();
+
+function setPanel(name){
+  for(const [k, el] of Object.entries(els.panels)){
+    el.classList.toggle("active", k === name);
+  }
+  els.tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  renderAll();
+}
+
+els.tabs.forEach(t => t.addEventListener("click", () => setPanel(t.dataset.tab)));
+els.goInput.addEventListener("click", () => setPanel("input"));
+
+els.date.max = todayISO();
+els.date.value = todayISO();
+
+function flashGlow(){
+  els.glow.classList.add("on");
+  setTimeout(() => els.glow.classList.remove("on"), 1050);
+}
+
+function setMsg(el, text, kind){
+  el.textContent = text || "";
+  el.className = "msg" + (kind ? " " + kind : "");
+}
+
+/* actions */
+
+function onSave(){
+  setMsg(els.msg, "", "");
+  const d = els.date.value;
+  const s = Number(els.steps.value);
+
+  if(!d){ setMsg(els.msg, "日付が未選択だ。", "err"); return; }
+  if(d > todayISO()){ setMsg(els.msg, "未来日は保存できない。", "err"); return; }
+  if(!Number.isFinite(s) || s < 0 || s > 50000){
+    setMsg(els.msg, "歩数は0〜50,000の範囲にして。", "err"); return;
+  }
+  if(Object.prototype.hasOwnProperty.call(state.daily, d)){
+    setMsg(els.msg, "その日付はすでに記録済みだ（削除して入れ直せる）。", "err"); return;
+  }
+
+  state.daily[d] = s;
+
+  const added = ensureFlowersGenerated(state);
+  saveState(state);
+
+  if(added > 0) flashGlow();
+  setMsg(els.msg, "保存した。", "ok");
+  els.steps.value = "";
+
+  renderAll();
+}
+
+function onDeleteByDate(){
+  setMsg(els.msg, "", "");
+  const d = els.date.value;
+  if(!d){ setMsg(els.msg, "日付が未選択だ。", "err"); return; }
+  if(!Object.prototype.hasOwnProperty.call(state.daily, d)){
+    setMsg(els.msg, "その日付の記録は存在しない。", "err"); return;
+  }
+
+  // 一度咲いた花は消さない仕様（記録の積層優先）
+  delete state.daily[d];
+  saveState(state);
+
+  setMsg(els.msg, "削除した（咲いた花は消えない仕様だ）。", "ok");
+  renderAll();
+}
+
+els.save.addEventListener("click", onSave);
+els.deleteByDate.addEventListener("click", onDeleteByDate);
+
+/* render */
+
+function renderHome(){
+  const c = compute(state);
+
+  const segmentIndex = Math.floor(c.total / 100000);
+  const typeIndex = segmentIndex % FLOWER_TYPES.length;
+  const seedStr = "home|" + segmentIndex;
+
+  drawWatercolorFlower(els.homeCanvas, typeIndex, c.progress, seedStr);
+
+  els.pct.textContent = `${Math.floor(c.progress*100)}%`;
+  els.remain.textContent = `あと ${formatNum(c.remain)} 歩`;
+
+  els.totalSteps.textContent = formatNum(c.total);
+  els.flowersCount.textContent = formatNum(state.flowers.length);
+  els.bouquetsCount.textContent = formatNum(state.bouquets.length);
+
+  const loose = state.flowers.filter(f=>!f.used).length;
+  const mod = loose % 10;
+  const toNext = (loose === 0) ? 10 : (mod === 0 ? 0 : 10 - mod);
+  els.toNextBouquet.textContent = formatNum(toNext);
+}
+
+function renderHistory(){
+  const entries = Object.entries(state.daily).sort((a,b)=>b[0].localeCompare(a[0])).slice(0, 10);
+  els.history.innerHTML = "";
+
+  if(entries.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "hint";
+    empty.textContent = "まだ記録がない。";
+    els.history.appendChild(empty);
+    return;
+  }
+
+  for(const [date, steps] of entries){
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <div class="itemTop">
+        <div class="title mono">${date}</div>
+        <div class="meta mono">${formatNum(steps)} steps</div>
+      </div>
+    `;
+    els.history.appendChild(div);
+  }
+}
+
+function makeMiniCanvas(typeIndex, seedStr){
+  const cvs = document.createElement("canvas");
+  cvs.width = 240; cvs.height = 240;
+  const type = FLOWER_TYPES[typeIndex % FLOWER_TYPES.length];
+  const rnd = seededRand(hashStrToSeed(seedStr));
+  drawPaperTexture(cvs.getContext("2d"), 240, 240, rnd);
+  drawSingleFlower(cvs.getContext("2d"), 120, 120, 92, type, rnd);
+  return cvs;
+}
+
+function renderFlowersList(){
+  els.flowersList.innerHTML = "";
+
+  if(state.flowers.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "card";
+    empty.innerHTML = `<div class="kicker">empty</div><div class="hint">まだ花がない。まずは100,000歩。</div>`;
+    els.flowersList.appendChild(empty);
+    return;
+  }
+
+  const flowers = [...state.flowers].sort((a,b)=>b.earnedAtSteps - a.earnedAtSteps);
+
+  for(const f of flowers){
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = (f.name && f.name.trim().length) ? f.name.trim() : "（無名）";
+    const used = f.used ? `<span class="pill">used</span>` : "";
+
+    const miniWrap = document.createElement("div");
+    miniWrap.className = "mini";
+    const mini = makeMiniCanvas(f.typeIndex, "flower|" + f.id);
+    mini.style.width = "92%";
+    mini.style.height = "92%";
+    miniWrap.appendChild(mini);
+
+    const right = document.createElement("div");
+    right.style.display = "grid";
+    right.style.gap = "8px";
+    right.style.flex = "1";
+
+    right.innerHTML = `
+      <div class="itemTop">
+        <div class="title">${escapeHtml(title)}</div>
+        <div class="meta mono">${formatNum(f.earnedAtSteps)} steps</div>
+      </div>
+      <div class="meta mono">${f.earnedAtDate || ""}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${used}</div>
+      <div style="display:grid;gap:8px">
+        <input data-id="${f.id}" class="fname" placeholder="名前（任意）" value="${escapeAttr(f.name || "")}">
+        <textarea data-id="${f.id}" class="fmemo" placeholder="メモ（任意）">${escapeHtml(f.memo || "")}</textarea>
+        <button class="btn secondary saveFlower" data-id="${f.id}" style="margin-top:0">保存</button>
+      </div>
+    `;
+
+    const row = document.createElement("div");
+    row.className = "itemRow";
+    row.appendChild(miniWrap);
+    row.appendChild(right);
+
+    item.appendChild(row);
+    els.flowersList.appendChild(item);
+  }
+
+  els.flowersList.querySelectorAll(".saveFlower").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.id;
+      const nameEl = els.flowersList.querySelector(`.fname[data-id="${id}"]`);
+      const memoEl = els.flowersList.querySelector(`.fmemo[data-id="${id}"]`);
+      const f = state.flowers.find(x => x.id === id);
+      if(!f) return;
+      f.name = (nameEl?.value ?? "").slice(0, 80);
+      f.memo = (memoEl?.value ?? "").slice(0, 500);
+      saveState(state);
+      btn.textContent = "保存済み";
+      setTimeout(()=>btn.textContent="保存", 900);
+      renderHome();
+      renderBouquetPanel();
+    });
+  });
+}
+
+function renderBouquetPanel(){
+  const unused = state.flowers
+    .filter(f => !f.used)
+    .sort((a,b)=>b.earnedAtSteps - a.earnedAtSteps);
+
+  els.pickGrid.innerHTML = "";
+  setMsg(els.bmsg, "", "");
+  const selected = new Set();
+
+  if(unused.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "hint";
+    empty.textContent = "未使用の花がない。";
+    els.pickGrid.appendChild(empty);
+  } else {
+    for(const f of unused){
+      const div = document.createElement("div");
+      div.className = "pick";
+      div.dataset.id = f.id;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+
+      const info = document.createElement("div");
+      info.className = "pinfo";
+
+      const title = (f.name && f.name.trim().length) ? f.name.trim() : "（無名）";
+
+      const miniWrap = document.createElement("div");
+      miniWrap.className = "mini";
+      miniWrap.style.width = "64px";
+      miniWrap.style.height = "64px";
+      const mini = makeMiniCanvas(f.typeIndex, "flower|" + f.id);
+      mini.style.width = "92%";
+      mini.style.height = "92%";
+      miniWrap.appendChild(mini);
+
+      const main = document.createElement("div");
+      main.style.display="flex";
+      main.style.gap="10px";
+      main.style.alignItems="flex-start";
+
+      const text = document.createElement("div");
+      text.innerHTML = `
+        <div class="title">${escapeHtml(title)}</div>
+        <div class="pmeta mono">${f.earnedAtDate || ""}</div>
+      `;
+
+      main.appendChild(miniWrap);
+      main.appendChild(text);
+
+      info.appendChild(main);
+
+      div.appendChild(cb);
+      div.appendChild(info);
+
+      const toggle = () => {
+        const id = div.dataset.id;
+        if(cb.checked){
+          if(selected.size >= 10){
+            cb.checked = false;
+            setMsg(els.bmsg, "10輪までだ。", "err");
+            return;
+          }
+          selected.add(id);
+        } else {
+          selected.delete(id);
+        }
+        els.pickCount.textContent = `${selected.size} / 10`;
+        if(selected.size < 10) setMsg(els.bmsg, "", "");
+      };
+
+      cb.addEventListener("change", toggle);
+      div.addEventListener("click", (e) => {
+        if(e.target.tagName.toLowerCase() === "input") return;
+        cb.checked = !cb.checked;
+        toggle();
+      });
+
+      els.pickGrid.appendChild(div);
+    }
+  }
+
+  els.pickCount.textContent = `0 / 10`;
+
+  // 花束一覧（コラージュ＋茎サムネ）
+  els.bouquetList.innerHTML = "";
+  if(state.bouquets.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "hint";
+    empty.textContent = "花束はまだない。";
+    els.bouquetList.appendChild(empty);
+  } else {
+    const bouquets = [...state.bouquets].sort((a,b)=>b.createdAtDate.localeCompare(a.createdAtDate));
+    for(const bq of bouquets){
+      const wrap = document.createElement("div");
+      wrap.className = "item";
+
+      const bname = (bq.name && bq.name.trim().length) ? bq.name.trim() : "（無名の花束）";
+
+      // 花束サムネcanvas
+      const thumbBox = document.createElement("div");
+      thumbBox.className = "mini";
+      thumbBox.style.width = "100%";
+      thumbBox.style.height = "auto";
+      thumbBox.style.aspectRatio = "1 / 1";
+      thumbBox.style.borderRadius = "16px";
+
+      const cvs = document.createElement("canvas");
+      cvs.width = 480;
+      cvs.height = 480;
+      cvs.style.width = "92%";
+      cvs.style.height = "92%";
+
+      const typeIndices = bq.flowerIds
+        .map(fid => state.flowers.find(f => f.id === fid))
+        .filter(Boolean)
+        .map(f => f.typeIndex);
+
+      drawBouquetCollage(cvs, bq.id, typeIndices);
+
+      thumbBox.appendChild(cvs);
+
+      wrap.innerHTML = `
+        <div class="itemTop">
+          <div class="title">${escapeHtml(bname)}</div>
+          <div class="meta mono">${bq.createdAtDate}</div>
+        </div>
+        <div class="meta mono">10 flowers</div>
+      `;
+      wrap.appendChild(thumbBox);
+
+      els.bouquetList.appendChild(wrap);
+    }
+  }
+
+  // 花束作成
+  els.makeBouquet.onclick = () => {
+    setMsg(els.bmsg, "", "");
+    if(unused.length < 10){
+      setMsg(els.bmsg, "未使用の花が10輪足りない。", "err");
+      return;
+    }
+
+    const checked = Array.from(els.pickGrid.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(cb => cb.closest(".pick")?.dataset.id)
+      .filter(Boolean);
+
+    if(checked.length !== 10){
+      setMsg(els.bmsg, "ちょうど10輪選んで。", "err");
+      return;
+    }
+
+    for(const id of checked){
+      const f = state.flowers.find(x => x.id === id);
+      if(f) f.used = true;
+    }
+
+    const name = (els.bouquetName.value || "").slice(0, 60);
+    state.bouquets.push({
+      id: crypto.randomUUID(),
+      name,
+      flowerIds: checked,
+      createdAtDate: todayISO()
+    });
+
+    saveState(state);
+    els.bouquetName.value = "";
+    setMsg(els.bmsg, "花束にした。", "ok");
+    renderAll();
+  };
+}
+
+function renderAll(){
+  const before = state.flowers.length;
+  const added = ensureFlowersGenerated(state);
+  if(added > 0) flashGlow();
+  if(state.flowers.length !== before || added > 0) saveState(state);
+
+  renderHome();
+  renderHistory();
+  renderFlowersList();
+  renderBouquetPanel();
+}
+
+function escapeHtml(str){
+  return String(str ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+function escapeAttr(str){
+  return escapeHtml(str).replaceAll("\n"," ");
+}
+
+/* init */
+setTimeout(()=>{
+  const sp = document.getElementById("splash");
+  if(sp) sp.style.display = "none";
+}, 1600);
+
+renderAll();
+</script>
+</body>
+</html>
